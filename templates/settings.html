@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Settings | HabitFlow AI{% endblock %}
+{% block page_heading %}Settings{% endblock %}
+{% block page_subheading %}Manage your profile, reminders, appearance &amp; data{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 p-sm-5 animate-fade-up">
+            <form method="POST" action="{{ url_for('settings') }}">
+                <div class="neo-label text-primary-glow mb-3"><i class="fa-solid fa-user-astronaut me-2"></i>PROFILE</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="username" class="neo-label mb-2">DISPLAY NAME</label>
+                        <input type="text" class="form-control glass-input" id="username" name="username" value="{{ current_user.username }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="neo-label mb-2">EMAIL</label>
+                        <input type="email" class="form-control glass-input" id="email" name="email" value="{{ current_user.email }}" required>
+                    </div>
+                </div>
+
+                <div class="neo-label text-primary-glow mb-3"><i class="fa-solid fa-bell me-2"></i>REMINDERS &amp; APPEARANCE</div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="neo-label mb-2">INTERFACE THEME</label>
+                        <select class="form-select glass-input" name="theme">
+                            <option value="dark" {{ 'selected' if current_user.theme == 'dark' else '' }}>Futuristic Dark Glass</option>
+                            <option value="light" {{ 'selected' if current_user.theme == 'light' else '' }}>Frosted Light Glass</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="neo-label mb-2">DAILY REMINDER TIME</label>
+                        <input type="time" class="form-control glass-input" name="reminder_time" value="{{ current_user.reminder_time }}">
+                    </div>
+                </div>
+
+                <div class="glass-subcard p-3 mb-4">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="reminders_enabled" name="reminders_enabled" {{ 'checked' if current_user.reminders_enabled else '' }}>
+                        <label class="form-check-label" for="reminders_enabled">Daily motivation notifications &amp; smart reminders</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="quotes_enabled" name="quotes_enabled" {{ 'checked' if current_user.quotes_enabled else '' }}>
+                        <label class="form-check-label" for="quotes_enabled">Show Daily Transmission quotes on Control Center</label>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mb-4">
+                    <button type="submit" class="btn neo-cta-btn px-4">Save</button>
+                </div>
+            </form>
+
+            <hr class="border-subtle my-4">
+
+            <div class="neo-label text-primary-glow mb-3"><i class="fa-solid fa-database me-2"></i>DATA</div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('export_csv') }}" class="btn glass-btn">
+                    <i class="fa-solid fa-file-csv me-2"></i>Export CSV
+                </a>
+                <a href="{{ url_for('export_report') }}" class="btn glass-btn">
+                    <i class="fa-solid fa-file-lines me-2"></i>Download Full Report
+                </a>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#resetModal">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>Reset all data
+                </button>
+                <a href="{{ url_for('logout') }}" class="btn glass-btn text-danger ms-auto">
+                    <i class="fa-solid fa-right-from-bracket me-2"></i>Sign out
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div class="modal fade" id="resetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 p-2">
+            <div class="modal-header border-bottom border-subtle">
+                <h5 class="modal-title fw-bold text-danger">Confirm Data Reset</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">This will permanently delete all your habits, completion logs, journal entries, achievements, and reset your XP to 0. Are you sure?</p>
+            </div>
+            <div class="modal-footer border-top border-subtle">
+                <button type="button" class="btn glass-btn" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('reset_data') }}">
+                    <button type="submit" class="btn btn-danger">Yes, Reset Everything</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

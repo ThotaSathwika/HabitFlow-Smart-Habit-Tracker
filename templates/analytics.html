@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Analytics | HabitFlow AI{% endblock %}
+{% block page_heading %}Analytics &amp; AI Insights{% endblock %}
+{% block page_subheading %}System performance over time, goal tracking, diagnostics &amp; reports{% endblock %}
+
+{% block content %}
+<!-- Top Action & Summary Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 animate-fade-up">
+    <p class="text-muted-custom mb-0">
+        Productivity Score: <strong class="text-primary-glow">{{ stats.productivity_score }}/10</strong> &bull;
+        Best Habit: <strong>{{ stats.best_habit }}</strong> &bull;
+        Longest Streak: <strong>{{ stats.longest_streak }} days</strong>
+    </p>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('export_csv') }}" class="btn btn-sm glass-btn"><i class="fa-solid fa-file-csv me-1"></i>Export all data</a>
+        <a href="{{ url_for('export_report') }}" class="btn btn-sm neo-cta-btn"><i class="fa-solid fa-download me-1"></i>Full Report</a>
+    </div>
+</div>
+
+<!-- 4 System Performance KPI Cards -->
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="glass-card p-4 h-100 stat-card animate-fade-up">
+            <div class="neo-label text-primary-glow mb-2">TOTAL COMPLETIONS</div>
+            <h2 class="fw-bold mb-1" id="kpiTotalCompletions">{{ viz.kpis.total_completions }}</h2>
+            <small class="text-muted-custom">In selected range</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="glass-card p-4 h-100 stat-card animate-fade-up">
+            <div class="neo-label text-success mb-2">THIS WEEK</div>
+            <h2 class="fw-bold mb-1 text-success" id="kpiThisWeek">{{ viz.kpis.this_week }}</h2>
+            <small class="text-muted-custom">7-day check-ins</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="glass-card p-4 h-100 stat-card animate-fade-up">
+            <div class="neo-label text-info mb-2">ACTIVE HABITS</div>
+            <h2 class="fw-bold mb-1" id="kpiActiveHabits">{{ viz.kpis.active_habits }}</h2>
+            <small class="text-muted-custom">Matching filters</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="glass-card p-4 h-100 stat-card animate-fade-up">
+            <div class="neo-label text-warning mb-2">CONSISTENCY %</div>
+            <h2 class="fw-bold mb-1 text-primary-glow"><span id="kpiConsistencyPct">{{ viz.kpis.consistency_pct }}</span>%</h2>
+            <small class="text-muted-custom">Rolling adherence</small>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Filters + Trend / Weekly / Distribution Charts -->
+<div class="glass-card p-4 mb-4 animate-fade-up">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-sliders text-primary-glow me-2"></i>Trend &amp; Goal Tracking</h5>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="date" class="form-control form-control-sm glass-input" id="vizStartDate" value="{{ viz.start_date }}" style="width: auto;">
+            <span class="text-muted-custom small">to</span>
+            <input type="date" class="form-control form-control-sm glass-input" id="vizEndDate" value="{{ viz.end_date }}" style="width: auto;">
+            <select class="form-select form-select-sm glass-input" id="vizHabitFilter" style="width: auto;">
+                <option value="all">All habits</option>
+                {% for item in stats.habit_stats %}
+                <option value="{{ item.habit.id }}">{{ item.habit.name }}</option>
+                {% endfor %}
+            </select>
+            <select class="form-select form-select-sm glass-input" id="vizCategoryFilter" style="width: auto;">
+                <option value="All">All categories</option>
+                {% for cat in habit_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" class="btn btn-sm glass-btn active-filter" id="vizGoalsToggle">
+                <i class="fa-solid fa-bullseye me-1"></i>Goals
+            </button>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom border-subtle">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="vizLegendContainer">
+            <span class="neo-label me-1 mb-0">LEGEND:</span>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm glass-btn py-0 px-2 small" id="vizShowAllBtn">Show all</button>
+            <button type="button" class="btn btn-sm glass-btn py-0 px-2 small" id="vizHideAllBtn">Hide all</button>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4" id="vizGoalPillsContainer"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-12">
+            <h6 class="fw-bold mb-2">30-Day Trend &amp; Goal Benchmark</h6>
+            <div style="height: 290px;">
+                <canvas id="analyticsTrendChart"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <h6 class="fw-bold mb-2">Weekly Performance</h6>
+            <div style="height: 250px;">
+                <canvas id="analyticsWeeklyChart"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <h6 class="fw-bold mb-2">Habit Distribution</h6>
+            <div style="height: 250px;" class="d-flex justify-content-center align-items-center">
+                <canvas id="analyticsDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category & Habit Comparison Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <h6 class="fw-bold mb-3">Completion Rate by Category (%)</h6>
+            <div style="height: 250px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <h6 class="fw-bold mb-3">Habit-Wise Completion Rate (%)</h6>
+            <div style="height: 250px;">
+                <canvas id="habitComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Habit-Wise Breakdown & Missed Habits Analysis -->
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <h6 class="fw-bold mb-3">Habit-Wise Breakdown</h6>
+            <div class="table-responsive">
+                <table class="table table-borderless align-middle mb-0 glass-table">
+                    <thead>
+                        <tr>
+                            <th>Habit</th>
+                            <th>Category</th>
+                            <th>Rate (30d)</th>
+                            <th>Current Streak</th>
+                            <th>Longest</th>
+                            <th>Missed (30d)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stats.habit_stats %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.habit.name }}</td>
+                            <td><span class="badge glass-badge">{{ item.habit.category }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress neon-progress flex-grow-1" style="height: 6px; min-width: 70px;">
+                                        <div class="progress-bar" style="width: {{ item.completion_rate }}%;"></div>
+                                    </div>
+                                    <span class="small">{{ item.completion_rate }}%</span>
+                                </div>
+                            </td>
+                            <td><span class="text-primary-glow fw-semibold">{{ item.current_streak }}d</span></td>
+                            <td>{{ item.longest_streak }}d</td>
+                            <td><span class="text-danger">{{ item.missed_count }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted-custom py-4">Add habits to view analytics.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <h6 class="fw-bold mb-3">Missed Habits Analysis</h6>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="glass-subcard p-2 text-center">
+                        <div class="neo-label mb-1" style="font-size: 0.65rem;">WEEKDAYS</div>
+                        <div class="fw-bold text-primary-glow">{{ stats.weekday_rate }}%</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="glass-subcard p-2 text-center">
+                        <div class="neo-label mb-1" style="font-size: 0.65rem;">WEEKENDS</div>
+                        <div class="fw-bold {{ 'text-warning' if stats.weekend_rate < stats.weekday_rate else 'text-success' }}">{{ stats.weekend_rate }}%</div>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-muted-custom mb-3">
+                Top bottleneck: <strong>{{ stats.most_missed_habit }}</strong>. Pairing tough protocols with an established morning trigger boosts weekend adherence.
+            </p>
+            {% for item in stats.habit_stats %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>{{ item.habit.name }}</span>
+                    <span class="text-danger">{{ item.missed_count }} missed</span>
+                </div>
+                <div class="progress neon-progress" style="height: 8px;">
+                    <div class="progress-bar bg-danger" style="width: {{ [100 - item.completion_rate, 100]|min }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.ANALYTICS_DATA = {
+        viz: {{ viz|tojson }},
+        monthlyCompleted: {{ stats.monthly_completed|tojson }},
+        monthlyMissed: {{ stats.monthly_missed|tojson }},
+        categoryLabels: {{ stats.category_labels|tojson }},
+        categoryRates: {{ stats.category_rates|tojson }},
+        habitLabels: {{ stats.habit_stats|map(attribute='habit.name')|list|tojson }},
+        habitRates: {{ stats.habit_stats|map(attribute='completion_rate')|list|tojson }}
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof initInteractiveVisualizations === 'function') {
+            initInteractiveVisualizations(window.ANALYTICS_DATA, {
+                weeklyCanvasId: 'analyticsWeeklyChart',
+                trendCanvasId: 'analyticsTrendChart',
+                distCanvasId: 'analyticsDistChart'
+            });
+        }
+        if (typeof initAnalyticsCharts === 'function') {
+            initAnalyticsCharts(window.ANALYTICS_DATA);
+        }
+    });
+</script>
+{% endblock %}

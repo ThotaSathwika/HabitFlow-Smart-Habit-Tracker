@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Achievements | HabitFlow AI{% endblock %}
+{% block page_heading %}Achievements{% endblock %}
+{% block page_subheading %}Earn XP, level up, and unlock milestone badges{% endblock %}
+
+{% block content %}
+{% set unlocked_count = badges|selectattr('unlocked')|list|length %}
+<!-- Level & Unlock Banner -->
+<div class="glass-card p-4 mb-4 animate-fade-up">
+    <div class="row align-items-center g-4">
+        <div class="col-md-auto text-center">
+            <div class="progress-ring-wrap mx-auto" style="width: 100px; height: 100px;">
+                <svg class="progress-ring" width="100" height="100">
+                    <circle class="progress-ring-bg" cx="50" cy="50" r="42"></circle>
+                    <circle class="progress-ring-fill ring-cyan" cx="50" cy="50" r="42" data-pct="{{ xp_info.xp_in_level }}"></circle>
+                </svg>
+                <span class="progress-ring-text fw-bold">Lvl {{ xp_info.level }}</span>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h4 class="fw-bold mb-0"><i class="fa-solid fa-trophy text-warning me-2"></i>Level {{ xp_info.level }} Explorer</h4>
+                <div class="d-flex gap-2">
+                    <span class="badge neon-pill">{{ unlocked_count }} / {{ badges|length }} unlocked</span>
+                    <span class="badge glass-badge">{{ xp_info.xp }} Total XP</span>
+                </div>
+            </div>
+            <div class="progress neon-progress mb-2" style="height: 12px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: {{ xp_info.xp_in_level }}%;"></div>
+            </div>
+            <small class="text-muted-custom">{{ xp_info.xp_in_level }} / 100 XP toward Level {{ xp_info.level + 1 }}</small>
+        </div>
+    </div>
+</div>
+
+<!-- 2-Column / 4-Column Milestone Badges Grid -->
+<div class="row g-3 g-lg-4">
+    {% for badge in badges %}
+    <div class="col-md-6 col-xl-3">
+        <div class="glass-card p-4 h-100 position-relative animate-fade-up {{ 'badge-unlocked' if badge.unlocked else 'badge-locked' }}">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="badge-icon-wrap">
+                    <i class="fa-solid {{ badge.icon }} fa-xl {{ 'text-primary-glow' if badge.unlocked else 'text-muted-custom' }}"></i>
+                </div>
+                <span class="badge {{ 'neon-pill' if badge.unlocked else 'glass-badge' }}">
+                    {{ 'UNLOCKED' if badge.unlocked else 'LOCKED' }}
+                </span>
+            </div>
+            <h6 class="fw-bold mb-1">{{ badge.name }}</h6>
+            <p class="small text-muted-custom mb-3">{{ badge.description }}</p>
+            <div class="progress neon-progress mb-2" style="height: 6px;">
+                <div class="progress-bar" style="width: {{ badge.progress_pct }}%;"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted-custom">
+                <span>
+                    {% if badge.unlocked %}
+                        Unlocked {{ badge.unlocked_at.strftime('%b %d') }}
+                    {% else %}
+                        {{ badge.current_val }} / {{ badge.target }}
+                    {% endif %}
+                </span>
+                <span>+{{ badge.xp_reward }} XP</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

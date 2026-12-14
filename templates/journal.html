@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Journal | HabitFlow AI{% endblock %}
+{% block page_heading %}Journal{% endblock %}
+{% block page_subheading %}Daily reflection log, mood check-ins &amp; mindfulness history{% endblock %}
+
+{% block content %}
+{% set mood_emoji_map = {
+    'Awful': '😫', 'Down': '😔', 'Okay': '😐', 'Good': '🙂', 'Great': '🤩',
+    'Stressed': '😫', 'Tired': '😔', 'Neutral': '😐', 'Happy': '🙂', 'Energized': '🤩'
+} %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <h5 class="fw-bold mb-1"><i class="fa-solid fa-pen-nib text-primary-glow me-2"></i>Daily Reflection Log</h5>
+            <p class="small text-muted-custom mb-4">Record your mood and key wins for any day.</p>
+            <form method="POST" action="{{ url_for('journal') }}">
+                <div class="mb-3">
+                    <label for="entry_date" class="neo-label mb-2">ENTRY DATE</label>
+                    <input type="date" class="form-control glass-input" id="entry_date" name="entry_date" value="{{ today_iso }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="neo-label mb-2">MOOD</label>
+                    <div class="row g-2 mood-selector">
+                        {% set moods = [('Awful', '😫'), ('Down', '😔'), ('Okay', '😐'), ('Good', '🙂'), ('Great', '🤩')] %}
+                        {% for mood_name, emoji in moods %}
+                        <div class="col">
+                            <input type="radio" class="btn-check" name="mood" id="mood-{{ mood_name }}" value="{{ mood_name }}" {{ 'checked' if mood_name == 'Good' else '' }}>
+                            <label class="btn glass-btn w-100 py-2 d-flex flex-column align-items-center gap-1" for="mood-{{ mood_name }}">
+                                <span style="font-size: 1.25rem; line-height: 1.1;">{{ emoji }}</span>
+                                <span style="font-size: 0.68rem; font-weight: 600;">{{ mood_name|upper }}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="title" class="neo-label mb-2">TITLE (OPTIONAL)</label>
+                    <input type="text" class="form-control glass-input" id="title" name="title" placeholder="Headline for today's reflection...">
+                </div>
+
+                <div class="mb-4">
+                    <label for="content" class="neo-label mb-2">REFLECTION</label>
+                    <textarea class="form-control glass-input" id="content" name="content" placeholder="What went well today? What shifted your flow?" rows="5" required></textarea>
+                </div>
+
+                <button type="submit" class="btn neo-cta-btn w-100 py-2 fw-semibold">
+                    <i class="fa-solid fa-plus me-2"></i>Save Entry (+15 XP)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <h5 class="fw-bold mb-0"><i class="fa-regular fa-calendar-days text-primary-glow me-2"></i>Past Entries</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for m, count in mood_counts.items() %}
+                    <span class="badge glass-badge">{{ mood_emoji_map.get(m, '✨') }} {{ m }}: {{ count }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="d-flex flex-column gap-3 overflow-auto" style="max-height: 580px;">
+                {% for entry in entries %}
+                <div class="glass-subcard p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-0">{{ entry.title }}</h6>
+                            <small class="text-muted-custom">{{ entry.date.strftime('%b %d, %Y') }}</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge neon-pill">{{ mood_emoji_map.get(entry.mood, '✨') }} {{ entry.mood }}</span>
+                            <form method="POST" action="{{ url_for('delete_journal', entry_id=entry.id) }}" onsubmit="return confirm('Delete this journal entry?');">
+                                <button type="submit" class="btn btn-sm glass-btn text-danger" title="Delete Entry"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    <p class="small mb-0 opacity-90">{{ entry.content }}</p>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted-custom">
+                    <i class="fa-solid fa-book-open fa-3x mb-3 opacity-50"></i>
+                    <p class="mb-0">No reflections yet. Log your first entry on the left!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

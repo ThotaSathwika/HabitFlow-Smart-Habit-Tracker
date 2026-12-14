@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Control Center | HabitFlow AI{% endblock %}
+{% block page_heading %}Control Center{% endblock %}
+{% block page_subheading %}Real-time daily flow, protocols, XP progression & interactive analytics{% endblock %}
+
+{% block content %}
+<!-- Control Center Hero Ring + Quick Metrics -->
+<div class="glass-card neo-hero-card p-4 p-lg-5 mb-4 animate-fade-up text-center">
+    <div class="neo-label text-primary-glow mb-3">CONTROL CENTER</div>
+
+    <div class="progress-ring-wrap hero-ring-wrap mx-auto mb-3">
+        <svg class="progress-ring" width="184" height="184">
+            <circle class="progress-ring-bg hero-ring-bg" cx="92" cy="92" r="78"></circle>
+            <circle class="progress-ring-fill ring-cyan hero-ring-fill" id="dailyRingCircle" cx="92" cy="92" r="78" data-pct="{{ stats.daily_rate }}"></circle>
+        </svg>
+        <div class="hero-ring-center">
+            <div class="hero-ring-value" id="dailyRingText">{{ stats.daily_rate }}%</div>
+            <div class="neo-label mb-0" style="font-size: 0.68rem;">DAILY FLOW</div>
+        </div>
+    </div>
+
+    <p class="text-muted-custom mb-4">
+        <span class="fw-semibold text-main" id="completedTodayStat">{{ stats.completed_today }}</span> of
+        <span class="fw-semibold text-main" id="totalHabitsStat">{{ stats.total_habits }}</span>
+        protocols complete today. Stay in flow.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+        <div class="glass-subcard px-4 py-2 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-fire text-warning"></i>
+            <div class="text-start">
+                <div class="neo-label mb-0" style="font-size: 0.64rem;">CURRENT STREAK</div>
+                <div class="fw-bold"><span id="currentStreakStat">{{ stats.current_streak }}</span>d</div>
+            </div>
+        </div>
+        <div class="glass-subcard px-4 py-2 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-bolt text-primary-glow"></i>
+            <div class="text-start">
+                <div class="neo-label mb-0" style="font-size: 0.64rem;">LEVEL</div>
+                <div class="fw-bold" id="heroLevelStat">{{ xp_info.level }}</div>
+            </div>
+        </div>
+        <div class="glass-subcard px-4 py-2 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-star text-success"></i>
+            <div class="text-start">
+                <div class="neo-label mb-0" style="font-size: 0.64rem;">XP</div>
+                <div class="fw-bold" id="heroXpStat">{{ xp_info.xp }}</div>
+            </div>
+        </div>
+        <div class="glass-subcard px-4 py-2 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-chart-simple text-info"></i>
+            <div class="text-start">
+                <div class="neo-label mb-0" style="font-size: 0.64rem;">SCORE</div>
+                <div class="fw-bold">{{ stats.productivity_score }}/10</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Protocols Checklist + Daily Transmission & Level Progress -->
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-lg-7">
+        <div class="glass-card p-4 h-100 animate-fade-up">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Today's Protocols</h5>
+                    <small class="text-muted-custom">Click to log completion and claim XP</small>
+                </div>
+                <a href="{{ url_for('habits') }}" class="btn btn-sm glass-btn">Manage all</a>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                {% for item in stats.habit_stats %}
+                {% set cmeta = category_meta.get(item.habit.category, {'icon': 'fa-bolt', 'color': '#00d2ff'}) %}
+                <div class="glass-subcard p-3 d-flex justify-content-between align-items-center gap-3 habit-item {{ 'protocol-done' if item.completed_today else '' }}" data-habit-id="{{ item.habit.id }}">
+                    <div class="d-flex align-items-center gap-3 overflow-hidden">
+                        <div class="protocol-icon-ring" style="border-color: {{ cmeta.color }}55; color: {{ cmeta.color }};">
+                            <i class="fa-solid {{ cmeta.icon }}"></i>
+                        </div>
+                        <div class="text-truncate">
+                            <div class="fw-semibold text-truncate">{{ item.habit.name }}</div>
+                            <small class="text-muted-custom">
+                                {{ item.habit.category }} &bull; {{ item.habit.target_value }} &bull;
+                                <span class="habit-streak-val text-primary-glow">{{ item.current_streak }}</span>d streak
+                            </small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <span class="badge neon-pill d-none d-sm-inline-block">+20 XP</span>
+                        <button class="btn btn-sm px-3 toggle-habit-btn {{ 'btn-success-glow' if item.completed_today else 'glass-btn' }}">
+                            {{ 'Completed' if item.completed_today else 'Mark Complete' }}
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted-custom">
+                    <p class="mb-2">No active protocols yet.</p>
+                    <a href="{{ url_for('habits') }}" class="btn btn-sm neo-cta-btn px-3">Create Your First Habit</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-3 gap-lg-4">
+        {% if current_user.quotes_enabled %}
+        <div class="glass-card p-4 ai-motivation animate-fade-up">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-primary-glow"></i>
+                <span class="neo-label text-primary-glow mb-0">DAILY TRANSMISSION</span>
+            </div>
+            <p class="mb-2 fs-6 fst-italic opacity-95">"{{ stats.quote }}"</p>
+            <small class="text-muted-custom">&mdash; {{ stats.quote_author }}</small>
+        </div>
+        {% endif %}
+
+        <div class="glass-card p-4 animate-fade-up">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="neo-label mb-0">LEVEL PROGRESS</span>
+                <span class="badge neon-pill">Lv. <span id="dashLevelBadge">{{ xp_info.level }}</span></span>
+            </div>
+            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <span class="fw-bold"><span id="dashXpInLevel">{{ xp_info.xp_in_level }}</span> / 100 XP</span>
+                <small class="text-muted-custom"><span id="dashXpTotal">{{ xp_info.xp }}</span> total XP</small>
+            </div>
+            <div class="progress neon-progress mb-3" style="height: 8px;">
+                <div class="progress-bar" id="dashXpBar" style="width: {{ xp_info.xp_in_level }}%;"></div>
+            </div>
+            <div class="row g-2 text-center">
+                <div class="col-4">
+                    <div class="glass-subcard p-2">
+                        <div class="neo-label mb-1" style="font-size: 0.62rem;">WEEKLY</div>
+                        <div class="fw-bold small">{{ stats.weekly_consistency }}%</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="glass-subcard p-2">
+                        <div class="neo-label mb-1" style="font-size: 0.62rem;">MONTHLY</div>
+                        <div class="fw-bold small">{{ stats.monthly_progress }}%</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="glass-subcard p-2">
+                        <div class="neo-label mb-1" style="font-size: 0.62rem;">BEST STREAK</div>
+                        <div class="fw-bold small">{{ stats.longest_streak }}d</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Progress Visualizations (neo-habit-rise Control Center Section) -->
+<div class="glass-card p-4 mb-4 animate-fade-up" id="progressVizSection">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-chart-area text-primary-glow me-2"></i>Progress Visualizations</h5>
+            <small class="text-muted-custom">Filter by date range, protocol, category, or toggle goal benchmarks</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="date" class="form-control form-control-sm glass-input" id="vizStartDate" value="{{ viz.start_date }}" style="width: auto;">
+            <span class="text-muted-custom small">to</span>
+            <input type="date" class="form-control form-control-sm glass-input" id="vizEndDate" value="{{ viz.end_date }}" style="width: auto;">
+            <select class="form-select form-select-sm glass-input" id="vizHabitFilter" style="width: auto;">
+                <option value="all">All habits</option>
+                {% for item in stats.habit_stats %}
+                <option value="{{ item.habit.id }}">{{ item.habit.name }}</option>
+                {% endfor %}
+            </select>
+            <select class="form-select form-select-sm glass-input" id="vizCategoryFilter" style="width: auto;">
+                <option value="All">All categories</option>
+                {% for cat in habit_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" class="btn btn-sm glass-btn active-filter" id="vizGoalsToggle" title="Toggle target goal benchmark line">
+                <i class="fa-solid fa-bullseye me-1"></i>Goals
+            </button>
+            <a href="{{ url_for('export_csv') }}" class="btn btn-sm glass-btn">
+                <i class="fa-solid fa-download me-1"></i>Export
+            </a>
+        </div>
+    </div>
+
+    <!-- Per-Habit Goal Pills & Interactive Legend -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom border-subtle">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="vizLegendContainer">
+            <span class="neo-label me-1 mb-0">LEGEND:</span>
+            <!-- Populated dynamically by script.js -->
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm glass-btn py-0 px-2 small" id="vizShowAllBtn">Show all</button>
+            <button type="button" class="btn btn-sm glass-btn py-0 px-2 small" id="vizHideAllBtn">Hide all</button>
+        </div>
+    </div>
+
+    <!-- Goal Progress Chips -->
+    <div class="d-flex flex-wrap gap-2 mb-4" id="vizGoalPillsContainer"></div>
+
+    <!-- 3 Chart Panels: Weekly Progress (Bar), 30-Day Trend (Line), Habit Distribution (Pie) -->
+    <div class="row g-3 g-lg-4">
+        <div class="col-lg-4">
+            <div class="glass-subcard p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Weekly Progress</h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn active" data-chart="weekly" data-type="bar" title="Bar View">
+                            <i class="fa-solid fa-chart-column"></i>
+                        </button>
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn" data-chart="weekly" data-type="line" title="Line View">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="height: 240px;">
+                    <canvas id="weeklyProgressChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-subcard p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">30-Day Trend</h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn active" data-chart="trend" data-type="line" title="Line View">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </button>
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn" data-chart="trend" data-type="bar" title="Bar View">
+                            <i class="fa-solid fa-chart-column"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="height: 240px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="glass-subcard p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Habit Distribution</h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn active" data-chart="dist" data-type="doughnut" title="Habits Pie">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </button>
+                        <button type="button" class="btn glass-btn py-0 px-2 viz-type-btn" data-chart="dist" data-type="consistency" title="Monthly Completed vs Missed">
+                            <i class="fa-solid fa-circle-half-stroke"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="height: 240px;" class="d-flex justify-content-center align-items-center">
+                    <canvas id="habitDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 12-Week Consistency Heatmap -->
+<div class="glass-card p-4 animate-fade-up">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">12-Week Consistency Heatmap</h5>
+            <small class="text-muted-custom">84-day rolling completion intensity</small>
+        </div>
+        <div class="d-flex align-items-center gap-1 small text-muted-custom">
+            <span>Less</span>
+            <span class="heatmap-cell level-0"></span>
+            <span class="heatmap-cell level-1"></span>
+            <span class="heatmap-cell level-2"></span>
+            <span class="heatmap-cell level-3"></span>
+            <span class="heatmap-cell level-4"></span>
+            <span>More</span>
+        </div>
+    </div>
+    <div class="heatmap-grid" id="activityHeatmap">
+        {% for cell in stats.heatmap %}
+        <div class="heatmap-cell level-{{ cell.intensity }}" title="{{ cell.display_date }}: {{ cell.count }} completed"></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.DASHBOARD_DATA = {
+        viz: {{ viz|tojson }},
+        monthlyCompleted: {{ stats.monthly_completed|tojson }},
+        monthlyMissed: {{ stats.monthly_missed|tojson }},
+        incompleteToday: {{ (stats.total_habits - stats.completed_today)|tojson }},
+        remindersEnabled: {{ current_user.reminders_enabled|tojson }},
+        reminderTime: {{ current_user.reminder_time|tojson }}
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof initInteractiveVisualizations === 'function') {
+            initInteractiveVisualizations(window.DASHBOARD_DATA, {
+                weeklyCanvasId: 'weeklyProgressChart',
+                trendCanvasId: 'trendChart',
+                distCanvasId: 'habitDistributionChart'
+            });
+        }
+        if (window.DASHBOARD_DATA.remindersEnabled && window.DASHBOARD_DATA.incompleteToday > 0 && !sessionStorage.getItem('hf_reminded')) {
+            sessionStorage.setItem('hf_reminded', '1');
+            setTimeout(() => {
+                showToast(
+                    `Smart Reminder (${window.DASHBOARD_DATA.reminderTime}): You have ${window.DASHBOARD_DATA.incompleteToday} habit(s) remaining today!`,
+                    'info'
+                );
+            }, 900);
+        }
+    });
+</script>
+{% endblock %}
