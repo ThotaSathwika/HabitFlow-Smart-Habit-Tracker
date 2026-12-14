@@ -22,3 +22,4 @@ instance/
 Thumbs.db
 .vscode/
 .idea/
+.vercel/

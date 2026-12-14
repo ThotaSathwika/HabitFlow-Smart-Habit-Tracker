@@ -23,13 +23,34 @@ from flask_login import (
     logout_user,
 )
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "habitflow-futuristic-secret-key-2026")
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if os.environ.get("VERCEL"):
+    app.config["SESSION_COOKIE_SECURE"] = True
+
 basedir = os.path.abspath(os.path.dirname(__file__))
-instance_dir = os.path.join(basedir, "instance")
-os.makedirs(instance_dir, exist_ok=True)
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(instance_dir, "habitflow.db")
+database_url = (
+    os.environ.get("POSTGRES_URL")
+    or os.environ.get("DATABASE_URL")
+    or os.environ.get("DATABASE_URL_POOLED")
+)
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
+else:
+    if os.environ.get("VERCEL"):
+        sqlite_path = "/tmp/habitflow.db"
+    else:
+        instance_dir = os.path.join(basedir, "instance")
+        os.makedirs(instance_dir, exist_ok=True)
+        sqlite_path = os.path.join(instance_dir, "habitflow.db")
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + sqlite_path
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -578,6 +599,20 @@ def home():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
+
+
+@app.route("/favicon.ico")
+def favicon():
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        '<defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">'
+        '<stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#00e676"/>'
+        '</linearGradient></defs>'
+        '<circle cx="32" cy="32" r="30" fill="url(#g)"/>'
+        '<path d="M35 12L18 36h13l-2 16 17-24H33z" fill="#04131c"/>'
+        '</svg>'
+    )
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.route("/register", methods=["GET", "POST"])
