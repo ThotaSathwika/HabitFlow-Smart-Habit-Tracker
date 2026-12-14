@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "habitflow-smart-habit-tracker"
+version = "2.0.0"
+description = "Futuristic full-stack habit tracking web app built with Flask, SQLite, Bootstrap 5, and Chart.js."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+    { name = "ThotaSathwika" }
+]
+keywords = ["flask", "habit-tracker", "analytics", "gamification", "chartjs", "sqlite"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
