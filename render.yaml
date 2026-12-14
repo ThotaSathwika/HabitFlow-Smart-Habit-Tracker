@@ -2,6 +2,7 @@ services:
   - type: web
     name: habitflow-tracker
     runtime: python
+    branch: main
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     envVars:
