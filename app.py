@@ -594,6 +594,19 @@ def inject_globals():
 # ---------------------------------------------------------------------------
 # Routes: Authentication
 # ---------------------------------------------------------------------------
+_db_initialized = False
+
+
+@app.before_request
+def ensure_db_ready():
+    """Ensure tables and demo account exist on cold-start serverless instances."""
+    global _db_initialized
+    if not _db_initialized and not app.config.get("TESTING"):
+        if os.environ.get("HABITFLOW_SKIP_AUTO_SEED") != "1":
+            seed_data()
+        _db_initialized = True
+
+
 @app.route("/")
 def home():
     if current_user.is_authenticated:
