@@ -1,3 +1,22 @@
+[project]
+name = "habitflow-smart-habit-tracker"
+version = "2.0.0"
+description = "Futuristic full-stack habit tracking web app built with Flask, SQLite/PostgreSQL, Bootstrap 5, and Chart.js."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask==3.0.3",
+    "Flask-SQLAlchemy==3.1.1",
+    "Flask-Login==0.6.3",
+    "Flask-Bcrypt==1.0.1",
+    "Werkzeug==3.0.4",
+    "gunicorn==23.0.0",
+    "psycopg2-binary==2.9.10",
+]
+
+[tool.uv]
+package = false
+
 [tool.ruff]
 line-length = 110
 target-version = "py312"
